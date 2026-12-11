@@ -1,17 +1,28 @@
-// Freenove FNK0104N gift-frame enclosure — first-pass, parametric prototype.
-// Units: mm. Designed in portrait so the USB-C receptacle shown at the board's
-// short edge can face downward. Verify board width/height and USB location with
-// calipers before printing the final enclosure; change the parameters below.
+// Freenove FNK0104N gift-frame enclosure — measured-fit parametric prototype.
+// Units: mm. Portrait orientation puts the board USB-C edge at the bottom.
+// Board outline, hole pitch, screen size, and stack heights are based on a
+// community build guide; confirm the first print against your exact revision.
 // Licensed for personal use; not a Freenove product.
 
 $fn = 48;
 PART = "rear"; // "rear", "bezel", "flap", "fit_gauge", or "preview"
 
-// --- Fit assumptions (provisional until measured) ---
-board_w = 52.0;       // board width after rotating USB edge to bottom
-board_h = 94.0;       // board height after rotation
-screen_w = 50.4;      // visible-area aperture; adjust after checking actual panel
-screen_h = 75.4;
+// Measurements from a community fit-tested FNK0104N enclosure guide.
+board_w = 54.5;       // portrait width, USB-C edge at bottom
+board_h = 101.5;      // portrait height
+board_th = 1.6;
+board_hole_d = 3.0;
+board_hole_pitch_x = 47.9;
+board_hole_pitch_y = 94.5;
+component_max_h = 6.0;
+board_clearance = 0.3;
+board_standoff_h = component_max_h + board_clearance;
+board_post_d = 8.0;
+insert_pilot_d = 3.3;   // nominal pocket for Ø3.5 mm M2.5 heat-set insert
+insert_len = 4.0;
+screen_stack_h = 4.0;
+screen_w = 55.4;      // 55 mm screen, plus 0.2 mm clearance per side
+screen_h = 83.4;      // 83 mm screen, plus 0.2 mm clearance per end
 
 // --- Enclosure ---
 case_w = 78.0;
@@ -19,11 +30,11 @@ case_h = 128.0;
 case_r = 5.0;
 wall = 2.4;
 back_th = 2.8;
-rear_depth = 12.6;
+rear_depth = back_th + board_standoff_h + board_th + screen_stack_h + 0.2;
 front_th = 1.8;
 
 // --- Lower hinged flap ---
-flap_w = 56.0;
+flap_w = 56.4;
 flap_h = 65.5;
 flap_top_y = 2.0;        // hinge is approximately halfway up the frame
 flap_center_y = flap_top_y - flap_h/2;
@@ -36,15 +47,23 @@ cable_back_y = -57.5;    // rear cable feed-through near the board's bottom USB 
 cable_slot_w = 16.0;
 cable_slot_h = 12.0;
 hinge_y = flap_top_y;
-hinge_z = 3.0;           // pivot is inside the back-shell thickness
-hinge_barrel_d = 5.6;
-hinge_bore_d = 3.3;      // M3 clearance; use M3x16 bolts, washers, and nuts
+hinge_z = 4.0;           // pivot is inside the back-shell side margins
+hinge_barrel_d = 7.2;
+hinge_bore_d = 3.3;      // M3 clearance through the flap knuckles
+hinge_thread_pilot_d = 2.5;
+hinge_thread_depth = 3.5; // blind thread, leaving an intact outer side skin
+hinge_head_d = 5.8;
+hinge_head_recess = 2.2;
 
 // --- Openings / hardware ---
-usb_w = 17.0;         // centered, generous bottom cable notch
-usb_in = 10.0;        // notch depth into bottom edge
-usb_z0 = 4.5;         // vertical range through the rear pan
-usb_z1 = 13.0;
+usb_w = 13.0;           // fit-tested clearance used for the board USB-C access
+usb_h = 8.0;
+usb_port_center_z = back_th + board_standoff_h + board_th - 3.1; // aligns to the guide's board-port wall window
+usb_z0 = usb_port_center_z - usb_h/2;
+usb_z1 = usb_port_center_z + usb_h/2;
+usb_relief_w = 15.0;    // hidden interior relief for the plug body
+usb_relief_h = 10.0;
+usb_relief_depth = 10.5;
 front_press_w = case_w - 2*wall - 0.6;
 front_press_h = case_h - 2*wall - 0.6;
 snap_tab_t = 0.8;
@@ -94,6 +113,11 @@ module snap_tab_right(y0) {
                 ]);
 }
 
+module board_post(x,y) {
+    // Post aligns with a PCB mounting hole; the insert recess is cut in rear().
+    translate([x,y,back_th]) cylinder(d=board_post_d, h=board_standoff_h);
+}
+
 module rear() {
     difference() {
         union() {
@@ -109,10 +133,10 @@ module rear() {
                     linear_extrude(height=2.35)
                         rr2d(flap_w+0.5, flap_h+0.5, 2.5);
                 // Clearance for the flap's pivot knuckles at the two side margins.
-                translate([-33.2,hinge_y-hinge_barrel_d/2-0.1,-0.1])
-                    cube([5.9,hinge_barrel_d+0.2,back_th+0.2]);
-                translate([27.3,hinge_y-hinge_barrel_d/2-0.1,-0.1])
-                    cube([5.9,hinge_barrel_d+0.2,back_th+0.2]);
+                translate([-34.7,hinge_y-hinge_barrel_d/2-0.1,-0.1])
+                    cube([7.2,hinge_barrel_d+0.2,back_th+0.2]);
+                translate([27.5,hinge_y-hinge_barrel_d/2-0.1,-0.1])
+                    cube([7.2,hinge_barrel_d+0.2,back_th+0.2]);
                 // Through-hole for a cable to enter/exit on the rear, just below the board.
                 translate([0,cable_back_y,-0.1])
                     linear_extrude(height=back_th+0.2)
@@ -128,25 +152,35 @@ module rear() {
                 }
             }
 
-            // Low board-edge support pads. Add thin foam tape here after fitting.
+            // Four screw posts locate and clamp the PCB through its Ø3.0 mm mounting holes.
             for (sx=[-1,1], sy=[-1,1])
-                translate([sx*(board_w/2+0.5)-3.0, sy*(board_h/2-5.0)-2.5, back_th])
-                    cube([6.0,5.0,1.2]);
+                board_post(sx*board_hole_pitch_x/2, sy*board_hole_pitch_y/2);
 
             // Rear-shell hinge knuckles. They sit in the side margins, not over the PCB.
-            xcyl(-39.0, 6.0, hinge_y, hinge_z, hinge_barrel_d);
-            xcyl( 33.0, 6.0, hinge_y, hinge_z, hinge_barrel_d);
+            xcyl(-39.0, 4.5, hinge_y, hinge_z, hinge_barrel_d);
+            xcyl( 34.5, 4.5, hinge_y, hinge_z, hinge_barrel_d);
 
         }
 
-        // Open USB-C tunnel through the bottom edge. The notch clears the plug
-        // and cable even with the flap open.
-        translate([-usb_w/2, -case_h/2-1, usb_z0])
-            cube([usb_w, usb_in+2, usb_z1-usb_z0]);
+        // Small exterior aperture shows the USB-C receptacle; a larger hidden
+        // relief behind the wall clears the plug housing.
+        translate([-usb_w/2, -case_h/2-0.1, usb_z0])
+            cube([usb_w, wall+0.2, usb_h]);
+        translate([-usb_relief_w/2, -case_h/2+wall-0.1,
+                   usb_port_center_z-usb_relief_h/2])
+            cube([usb_relief_w, usb_relief_depth, usb_relief_h]);
 
-        // M3 hinge-pin bores through the rear-shell knuckles.
-        xcyl(-39.1, 6.2, hinge_y, hinge_z, hinge_bore_d);
-        xcyl( 32.9, 6.2, hinge_y, hinge_z, hinge_bore_d);
+        // Blind insert pockets open from the board side; the rear exterior stays unpierced.
+        for (sx=[-1,1], sy=[-1,1]) {
+            x = sx*board_hole_pitch_x/2;
+            y = sy*board_hole_pitch_y/2;
+            translate([x,y,back_th+board_standoff_h-insert_len-0.6])
+                cylinder(d=insert_pilot_d,h=insert_len+0.7);
+        }
+
+        // Blind M3 thread pilots: screws stay inside the shell and do not break through the sidewalls.
+        xcyl(-39.0+1.0, hinge_thread_depth, hinge_y, hinge_z, hinge_thread_pilot_d);
+        xcyl( 34.5, hinge_thread_depth, hinge_y, hinge_z, hinge_thread_pilot_d);
     }
 }
 
@@ -193,14 +227,20 @@ module flap() {
                             square([cable_slot_w,cable_slot_h+0.5],center=true);
                     }
 
-            // Flap knuckles alternate with the rear-shell knuckles.
-            xcyl(-33.0, 5.5, hinge_y, hinge_z-flap_z_offset, hinge_barrel_d);
-            xcyl( 27.5, 5.5, hinge_y, hinge_z-flap_z_offset, hinge_barrel_d);
+            // Hinge knuckles sit outside the board edge; short webs tie them to the flap.
+            xcyl(-34.5, 4.5, hinge_y, hinge_z-flap_z_offset, hinge_barrel_d);
+            xcyl( 30.0, 4.5, hinge_y, hinge_z-flap_z_offset, hinge_barrel_d);
+            translate([-30.2,hinge_y-hinge_barrel_d/2,0])
+                cube([2.1,hinge_barrel_d,hinge_barrel_d]);
+            translate([28.1,hinge_y-hinge_barrel_d/2,0])
+                cube([2.1,hinge_barrel_d,hinge_barrel_d]);
         }
 
-        // M3 pivot bores through both flap knuckles.
-        xcyl(-33.1, 5.7, hinge_y, hinge_z-flap_z_offset, hinge_bore_d);
-        xcyl( 27.4, 5.7, hinge_y, hinge_z-flap_z_offset, hinge_bore_d);
+        // Hidden M3×8 pivot screws: clearance in the flap, head recess at the inner ends.
+        xcyl(-34.6, 4.7, hinge_y, hinge_z-flap_z_offset, hinge_bore_d);
+        xcyl( 29.9, 4.7, hinge_y, hinge_z-flap_z_offset, hinge_bore_d);
+        xcyl(-32.2, hinge_head_recess, hinge_y, hinge_z-flap_z_offset, hinge_head_d);
+        xcyl( 30.0, hinge_head_recess, hinge_y, hinge_z-flap_z_offset, hinge_head_d);
     }
 }
 
