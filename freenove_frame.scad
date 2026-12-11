@@ -19,16 +19,22 @@ case_h = 128.0;
 case_r = 5.0;
 wall = 2.4;
 back_th = 2.8;
-rear_depth = 15.6;
-front_th = 2.4;
+rear_depth = 12.6;
+front_th = 1.8;
 
 // --- Lower hinged flap ---
 flap_w = 56.0;
-flap_h = 60.0;
+flap_h = 65.5;
 flap_top_y = 2.0;        // hinge is approximately halfway up the frame
 flap_center_y = flap_top_y - flap_h/2;
+flap_bottom_y = flap_top_y - flap_h;
 flap_th = 2.0;
 flap_z_offset = 0.2;     // recessed just below the surrounding back plane
+cable_back_w = 16.0;
+cable_back_h = 9.0;
+cable_back_y = -57.5;    // rear cable feed-through near the board's bottom USB edge
+cable_slot_w = 16.0;
+cable_slot_h = 12.0;
 hinge_y = flap_top_y;
 hinge_z = 3.0;           // pivot is inside the back-shell thickness
 hinge_barrel_d = 5.6;
@@ -84,6 +90,10 @@ module rear() {
                     cube([5.9,hinge_barrel_d+0.2,back_th+0.2]);
                 translate([27.3,hinge_y-hinge_barrel_d/2-0.1,-0.1])
                     cube([5.9,hinge_barrel_d+0.2,back_th+0.2]);
+                // Through-hole for a cable to enter/exit on the rear, just below the board.
+                translate([0,cable_back_y,-0.1])
+                    linear_extrude(height=back_th+0.2)
+                        rr2d(cable_back_w,cable_back_h,2.0);
             }
 
             // Reinforced front-to-back screw towers in the four outer corners.
@@ -125,8 +135,8 @@ module bezel() {
                 rr2d(case_w, case_h, case_r);
 
             // Alignment skirt on the rear side; it nests inside the pan wall.
-            translate([0,0,-1.8])
-                linear_extrude(height=1.8)
+            translate([0,0,-1.2])
+                linear_extrude(height=1.2)
                     ring2d(case_w-2*wall-0.5, case_h-2*wall-0.5,
                            max(1,case_r-wall),
                            case_w-2*wall-5.0, case_h-2*wall-5.0,
@@ -135,7 +145,7 @@ module bezel() {
             // Raised bottom-chin shoulders, split around the USB opening.
             for (sx=[-1,1])
                 translate([sx*(usb_w/2+1.5+((case_w-usb_w)/2-5.0)/2)-((case_w-usb_w)/2-5.0)/2, -case_h/2, front_th-0.01])
-                    cube([(case_w-usb_w)/2-5.0, 8.0, 2.0]);
+                    cube([(case_w-usb_w)/2-5.0, 8.0, 1.0]);
         }
 
         // Display window, sized to mask the PCB and show only the panel area.
@@ -162,7 +172,8 @@ module flap() {
                 linear_extrude(height=flap_th)
                     difference() {
                         rr2d(flap_w, flap_h, 2.5);
-                        translate([0,-flap_h/2+1.0]) circle(d=12.0);
+                        translate([0,-flap_h/2+cable_slot_h/2-0.25])
+                            square([cable_slot_w,cable_slot_h+0.5],center=true);
                     }
 
             // Flap knuckles alternate with the rear-shell knuckles.
