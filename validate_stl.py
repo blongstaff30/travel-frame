@@ -3,7 +3,7 @@ import glob
 import os
 import re
 
-root = r"C:/Users/ocelo/AppData/Local/hermes/cache/scratch/gift_frame_v1"
+root = os.path.dirname(os.path.abspath(__file__))
 for path in sorted(glob.glob(os.path.join(root, "*.stl"))):
     text = open(path, encoding="ascii").read()
     verts = [tuple(round(float(c), 4) for c in m)

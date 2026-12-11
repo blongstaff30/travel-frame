@@ -5,7 +5,7 @@
 // Licensed for personal use; not a Freenove product.
 
 $fn = 48;
-PART = "rear"; // "rear", "bezel", "stand", "fit_gauge", or "preview"
+PART = "rear"; // "rear", "bezel", "flap", "fit_gauge", or "preview"
 
 // --- Fit assumptions (provisional until measured) ---
 board_w = 52.0;       // board width after rotating USB edge to bottom
@@ -18,9 +18,21 @@ case_w = 78.0;
 case_h = 128.0;
 case_r = 5.0;
 wall = 2.4;
-back_th = 2.4;
+back_th = 2.8;
 rear_depth = 15.6;
 front_th = 2.4;
+
+// --- Lower hinged flap ---
+flap_w = 56.0;
+flap_h = 60.0;
+flap_top_y = 2.0;        // hinge is approximately halfway up the frame
+flap_center_y = flap_top_y - flap_h/2;
+flap_th = 2.0;
+flap_z_offset = 0.2;     // recessed just below the surrounding back plane
+hinge_y = flap_top_y;
+hinge_z = 3.0;           // pivot is inside the back-shell thickness
+hinge_barrel_d = 5.6;
+hinge_bore_d = 3.3;      // M3 clearance; use M3x16 bolts, washers, and nuts
 
 // --- Openings / hardware ---
 usb_w = 17.0;         // centered, generous bottom cable notch
@@ -29,9 +41,6 @@ usb_z0 = 4.5;         // vertical range through the rear pan
 usb_z1 = 13.0;
 front_screw_x = 33.0;
 front_screw_y = 55.0;
-stand_pivot_x = 14.0;
-stand_pivot_y = 53.0;
-stand_screw_d = 3.3;  // M3 clearance in stand and rear wall
 front_screw_clear = 3.3;
 front_boss_pilot = 2.5; // M3 self-tapping into printed boss
 
@@ -51,6 +60,11 @@ module screw_xy(x, y, d, z0, h) {
     translate([x, y, z0]) cylinder(d=d, h=h);
 }
 
+// Cylinder with its axis along X.
+module xcyl(x0, len, y, z, d) {
+    translate([x0, y, z]) rotate([0,90,0]) cylinder(d=d, h=len);
+}
+
 module rear() {
     difference() {
         union() {
@@ -61,6 +75,15 @@ module rear() {
                 translate([0,0,back_th])
                     linear_extrude(height=rear_depth-back_th+0.2)
                         rr2d(case_w-2*wall, case_h-2*wall, max(1,case_r-wall));
+                // Recess for the lower flap; leaves a thin closed back wall.
+                translate([0,flap_center_y,-0.1])
+                    linear_extrude(height=2.35)
+                        rr2d(flap_w+0.5, flap_h+0.5, 2.5);
+                // Clearance for the flap's pivot knuckles at the two side margins.
+                translate([-33.2,hinge_y-hinge_barrel_d/2-0.1,-0.1])
+                    cube([5.9,hinge_barrel_d+0.2,back_th+0.2]);
+                translate([27.3,hinge_y-hinge_barrel_d/2-0.1,-0.1])
+                    cube([5.9,hinge_barrel_d+0.2,back_th+0.2]);
             }
 
             // Reinforced front-to-back screw towers in the four outer corners.
@@ -73,10 +96,14 @@ module rear() {
                 translate([sx*(board_w/2+0.5)-3.0, sy*(board_h/2-5.0)-2.5, back_th])
                     cube([6.0,5.0,1.2]);
 
+            // Rear-shell hinge knuckles. They sit in the side margins, not over the PCB.
+            xcyl(-39.0, 6.0, hinge_y, hinge_z, hinge_barrel_d);
+            xcyl( 33.0, 6.0, hinge_y, hinge_z, hinge_barrel_d);
+
         }
 
         // Open USB-C tunnel through the bottom edge. The notch clears the plug
-        // and cable even when the stand is deployed.
+        // and cable even with the flap open.
         translate([-usb_w/2, -case_h/2-1, usb_z0])
             cube([usb_w, usb_in+2, usb_z1-usb_z0]);
 
@@ -84,12 +111,9 @@ module rear() {
         for (sx=[-1,1], sy=[-1,1])
             screw_xy(sx*front_screw_x, sy*front_screw_y, front_boss_pilot, -0.1, rear_depth+0.2);
 
-        // Stand pivot bores with captive M3 hex-nut pockets on the cavity side.
-        for (sx=[-1,1]) {
-            screw_xy(sx*stand_pivot_x, stand_pivot_y, stand_screw_d, -0.1, back_th+0.2);
-            translate([sx*stand_pivot_x, stand_pivot_y, 0.15])
-                cylinder(d=5.8, h=2.35, $fn=6);
-        }
+        // M3 hinge-pin bores through the rear-shell knuckles.
+        xcyl(-39.1, 6.2, hinge_y, hinge_z, hinge_bore_d);
+        xcyl( 32.9, 6.2, hinge_y, hinge_z, hinge_bore_d);
     }
 }
 
@@ -130,33 +154,25 @@ module bezel() {
     }
 }
 
-// Capsule-style 2D strut between two coordinates.
-module strut2d(a, b, d) {
-    hull() {
-        translate(a) circle(d=d);
-        translate(b) circle(d=d);
-    }
-}
-
-module stand2d() {
-    union() {
-        // Two splayed legs make the A; the center crossbar braces them.
-        strut2d([-stand_pivot_x, stand_pivot_y], [-25,-62], 7.0);
-        strut2d([ stand_pivot_x, stand_pivot_y], [ 25,-62], 7.0);
-        strut2d([-stand_pivot_x, stand_pivot_y], [ stand_pivot_x,stand_pivot_y], 8.0);
-        strut2d([-20,-17], [20,-17], 6.0);
-        // Feet are split so the USB cable can pass between them.
-        strut2d([-25,-62], [-17,-62], 11.0);
-        strut2d([ 17,-62], [ 25,-62], 11.0);
-    }
-}
-
-module stand() {
+module flap() {
     difference() {
-        linear_extrude(height=4.0) stand2d();
-        for (sx=[-1,1])
-            translate([sx*stand_pivot_x, stand_pivot_y, -0.1])
-                cylinder(d=stand_screw_d, h=4.2);
+        union() {
+            // Lower panel with a shallow finger scoop at its free edge.
+            translate([0,flap_center_y,0])
+                linear_extrude(height=flap_th)
+                    difference() {
+                        rr2d(flap_w, flap_h, 2.5);
+                        translate([0,-flap_h/2+1.0]) circle(d=12.0);
+                    }
+
+            // Flap knuckles alternate with the rear-shell knuckles.
+            xcyl(-33.0, 5.5, hinge_y, hinge_z-flap_z_offset, hinge_barrel_d);
+            xcyl( 27.5, 5.5, hinge_y, hinge_z-flap_z_offset, hinge_barrel_d);
+        }
+
+        // M3 pivot bores through both flap knuckles.
+        xcyl(-33.1, 5.7, hinge_y, hinge_z-flap_z_offset, hinge_bore_d);
+        xcyl( 27.4, 5.7, hinge_y, hinge_z-flap_z_offset, hinge_bore_d);
     }
 }
 
@@ -172,12 +188,15 @@ module fit_gauge() {
 module preview() {
     color("dimgray") rear();
     translate([0,0,rear_depth]) color("silver") bezel();
-    // Stand shown flat against the rear for assembly preview.
-    translate([0,0,-4.2]) color("gray") stand();
+    // Flap shown open about 35 degrees from the rear-shell hinge line.
+    translate([0,hinge_y,hinge_z])
+        rotate([35,0,0])
+            translate([0,-hinge_y,flap_z_offset-hinge_z])
+                color("gray") flap();
 }
 
 if (PART == "rear") rear();
 else if (PART == "bezel") bezel();
-else if (PART == "stand") stand();
+else if (PART == "flap") flap();
 else if (PART == "fit_gauge") fit_gauge();
 else preview();
