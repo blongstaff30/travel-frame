@@ -45,10 +45,13 @@ usb_w = 17.0;         // centered, generous bottom cable notch
 usb_in = 10.0;        // notch depth into bottom edge
 usb_z0 = 4.5;         // vertical range through the rear pan
 usb_z1 = 13.0;
-front_screw_x = 33.0;
-front_screw_y = 55.0;
-front_screw_clear = 3.3;
-front_boss_pilot = 2.5; // M3 self-tapping into printed boss
+front_press_w = case_w - 2*wall - 0.6;
+front_press_h = case_h - 2*wall - 0.6;
+snap_tab_t = 0.8;
+snap_tab_w = 6.0;
+snap_arm_l = 7.5;
+snap_hook_out = 0.6;
+snap_y_positions = [-30.0, 30.0];
 
 // Rounded rectangle centered at origin.
 module rr2d(w, h, r) {
@@ -62,13 +65,33 @@ module ring2d(ow, oh, orad, iw, ih, irad) {
     }
 }
 
-module screw_xy(x, y, d, z0, h) {
-    translate([x, y, z0]) cylinder(d=d, h=h);
-}
-
 // Cylinder with its axis along X.
 module xcyl(x0, len, y, z, d) {
     translate([x0, y, z]) rotate([0,90,0]) cylinder(d=d, h=len);
+}
+
+// Snap geometry uses print orientation: the face lies on the bed and its
+// internal skirt/tabs rise from the rear of the face.
+snap_x0 = front_press_w/2 - 0.4;
+snap_z_root = front_th + 1.0;
+snap_z_tip = snap_z_root + snap_arm_l;
+snap_hook_deep = snap_z_tip - 0.8;
+snap_hook_ramp_end = snap_hook_deep - 0.2;
+snap_hook_front = snap_hook_deep - 0.8;
+module snap_tab_right(y0) {
+    translate([0,y0+snap_tab_w,0])
+        rotate([90,0,0])
+            linear_extrude(height=snap_tab_w)
+                polygon(points=[
+                    [snap_x0,                  snap_z_root],
+                    [snap_x0+snap_tab_t,       snap_z_root],
+                    [snap_x0+snap_tab_t,       snap_hook_front],
+                    [snap_x0+snap_tab_t+snap_hook_out, snap_hook_ramp_end],
+                    [snap_x0+snap_tab_t+snap_hook_out, snap_hook_deep],
+                    [snap_x0+snap_tab_t,       snap_hook_deep],
+                    [snap_x0+snap_tab_t,       snap_z_tip],
+                    [snap_x0,                  snap_z_tip]
+                ]);
 }
 
 module rear() {
@@ -94,12 +117,16 @@ module rear() {
                 translate([0,cable_back_y,-0.1])
                     linear_extrude(height=back_th+0.2)
                         rr2d(cable_back_w,cable_back_h,2.0);
+                // Hidden detent pockets for the front-shell press-fit tabs.
+                for (yy=snap_y_positions) {
+                    translate([case_w/2-wall, yy-snap_tab_w/2-0.3,
+                               rear_depth+front_th-snap_hook_deep-0.3])
+                        cube([1.1,snap_tab_w+0.6,2.4]);
+                    translate([-case_w/2+wall-1.1, yy-snap_tab_w/2-0.3,
+                               rear_depth+front_th-snap_hook_deep-0.3])
+                        cube([1.1,snap_tab_w+0.6,2.4]);
+                }
             }
-
-            // Reinforced front-to-back screw towers in the four outer corners.
-            for (sx=[-1,1], sy=[-1,1])
-                translate([sx*front_screw_x, sy*front_screw_y, back_th])
-                    cylinder(d=7.2, h=rear_depth-back_th);
 
             // Low board-edge support pads. Add thin foam tape here after fitting.
             for (sx=[-1,1], sy=[-1,1])
@@ -117,10 +144,6 @@ module rear() {
         translate([-usb_w/2, -case_h/2-1, usb_z0])
             cube([usb_w, usb_in+2, usb_z1-usb_z0]);
 
-        // M3 self-tapping front-bezel screws.
-        for (sx=[-1,1], sy=[-1,1])
-            screw_xy(sx*front_screw_x, sy*front_screw_y, front_boss_pilot, -0.1, rear_depth+0.2);
-
         // M3 hinge-pin bores through the rear-shell knuckles.
         xcyl(-39.1, 6.2, hinge_y, hinge_z, hinge_bore_d);
         xcyl( 32.9, 6.2, hinge_y, hinge_z, hinge_bore_d);
@@ -134,18 +157,19 @@ module bezel() {
             linear_extrude(height=front_th)
                 rr2d(case_w, case_h, case_r);
 
-            // Alignment skirt on the rear side; it nests inside the pan wall.
-            translate([0,0,-1.2])
+            // Alignment skirt with clearance for the shell; snap tabs remain hidden inside.
+            translate([0,0,front_th])
                 linear_extrude(height=1.2)
-                    ring2d(case_w-2*wall-0.5, case_h-2*wall-0.5,
+                    ring2d(front_press_w, front_press_h,
                            max(1,case_r-wall),
                            case_w-2*wall-5.0, case_h-2*wall-5.0,
                            max(1,case_r-wall-1.5));
 
-            // Raised bottom-chin shoulders, split around the USB opening.
-            for (sx=[-1,1])
-                translate([sx*(usb_w/2+1.5+((case_w-usb_w)/2-5.0)/2)-((case_w-usb_w)/2-5.0)/2, -case_h/2, front_th-0.01])
-                    cube([(case_w-usb_w)/2-5.0, 8.0, 1.0]);
+            // Four internal cantilever snaps: two on each side wall.
+            for (yy=snap_y_positions) {
+                snap_tab_right(yy-snap_tab_w/2);
+                mirror([1,0,0]) snap_tab_right(yy-snap_tab_w/2);
+            }
         }
 
         // Display window, sized to mask the PCB and show only the panel area.
@@ -153,14 +177,7 @@ module bezel() {
             linear_extrude(height=front_th+4.2)
                 rr2d(screen_w, screen_h, 1.5);
 
-        // Four bezel screw clearances.
-        for (sx=[-1,1], sy=[-1,1])
-            screw_xy(sx*front_screw_x, sy*front_screw_y,
-                     front_screw_clear, -2.1, front_th+4.2);
-
-        // Cable path continues through the bezel's lower edge.
-        translate([-usb_w/2, -case_h/2-1, -2.1])
-            cube([usb_w, usb_in+2, front_th+4.2]);
+        // The only front opening is the display window.
     }
 }
 
@@ -198,7 +215,7 @@ module fit_gauge() {
 
 module preview() {
     color("dimgray") rear();
-    translate([0,0,rear_depth]) color("silver") bezel();
+    translate([0,0,rear_depth+front_th]) rotate([180,0,0]) color("silver") bezel();
     // Flap shown open about 35 degrees from the rear-shell hinge line.
     translate([0,hinge_y,hinge_z])
         rotate([35,0,0])
