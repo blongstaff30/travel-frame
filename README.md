@@ -17,7 +17,7 @@ For resin, the snap tabs are long and have a shallow 0.25 mm hook. Formlabs desc
 ## Print / assembly
 
 - Use the Formlabs White Resin V4 profile and the manufacturer’s wash/post-cure process. Tilt the large parts and put supports only on hidden, non-mating areas; keep supports off the front face, snap arms, hinge barrels, nut traps, and board-post tops.
-- Board retention per frame: four M2.5 hex nuts in the post traps and four M2.5 × 6 mm screws from the display side. Hinge per frame: two M3 × 8 mm screws plus two M3 hex nuts captured inside the blind hinge pockets. No heat-set inserts, washers, or external locknuts.
+- Board retention per frame: place four M2.5 hex nuts in the post traps, then secure the PCB through its mounting holes with four M2.5 × 6 mm screws from the display side. For the hinge, insert two M3 hex nuts into the open pockets on the inside of the rear-shell hinge bosses, position the flap, then drive two M3 × 8 mm screws through the recessed flap bores into the nuts. Tighten only enough for hinge drag. The nut pockets and screw heads are internal; there are no exterior holes, washers, or locknuts.
 - The front snaps have 0.7 mm arms, 10 mm length, and 0.25 mm hook engagement. After washing and post-curing, press the bezel in slowly and evenly; don’t force it. Test the fit on an empty shell before installing the board.
 - For the neat cable route, feed the cable through the 16 × 9 mm rear slot and flap notch, then plug it into the bottom-facing port from inside before closing the case. The bottom port aperture is only 13 × 8 mm; the hidden internal relief provides plug-body clearance.
 - The side ports are covered; the bottom USB-C aperture and rear cable pass-through are the intended cable openings.
