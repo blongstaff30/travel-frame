@@ -18,8 +18,10 @@ component_max_h = 6.0;
 board_clearance = 0.3;
 board_standoff_h = component_max_h + board_clearance;
 board_post_d = 8.0;
-insert_pilot_d = 3.3;   // nominal pocket for Ø3.5 mm M2.5 heat-set insert
-insert_len = 4.0;
+board_nut_circum_d = 5.9; // M2.5 hex nut pocket, across corners
+board_nut_depth = 2.0;
+board_screw_clear_d = 2.8;
+board_screw_tip_clearance = 2.5;
 screen_stack_h = 4.0;
 screen_w = 55.4;      // 55 mm screen, plus 0.2 mm clearance per side
 screen_h = 83.4;      // 83 mm screen, plus 0.2 mm clearance per end
@@ -47,11 +49,13 @@ cable_back_y = -57.5;    // rear cable feed-through near the board's bottom USB 
 cable_slot_w = 16.0;
 cable_slot_h = 12.0;
 hinge_y = flap_top_y;
-hinge_z = 4.0;           // pivot is inside the back-shell side margins
-hinge_barrel_d = 7.2;
-hinge_bore_d = 3.3;      // M3 clearance through the flap knuckles
-hinge_thread_pilot_d = 2.5;
-hinge_thread_depth = 3.5; // blind thread, leaving an intact outer side skin
+hinge_z = 4.4;           // pivot inside the rear-shell side margins
+hinge_barrel_d = 8.4;
+hinge_bore_d = 3.3;      // M3 screw clearance through flap knuckles
+hinge_nut_circum_d = 6.6; // M3 hex nut pocket across corners
+hinge_nut_depth = 2.5;
+hinge_nut_tip_d = 3.3;
+hinge_nut_tip_len = 1.0;
 hinge_head_d = 5.8;
 hinge_head_recess = 2.2;
 
@@ -66,10 +70,10 @@ usb_relief_h = 10.0;
 usb_relief_depth = 10.5;
 front_press_w = case_w - 2*wall - 0.6;
 front_press_h = case_h - 2*wall - 0.6;
-snap_tab_t = 0.8;
+snap_tab_t = 0.7;
 snap_tab_w = 6.0;
-snap_arm_l = 7.5;
-snap_hook_out = 0.6;
+snap_arm_l = 10.0;
+snap_hook_out = 0.25;
 snap_y_positions = [-30.0, 30.0];
 
 // Rounded rectangle centered at origin.
@@ -89,8 +93,12 @@ module xcyl(x0, len, y, z, d) {
     translate([x0, y, z]) rotate([0,90,0]) cylinder(d=d, h=len);
 }
 
-// Snap geometry uses print orientation: the face lies on the bed and its
-// internal skirt/tabs rise from the rear of the face.
+module xhex(x0, len, y, z, d) {
+    translate([x0, y, z]) rotate([0,90,0]) cylinder(d=d, h=len, $fn=6);
+}
+
+// Resin-tuned low-deflection cantilevers: long arms and shallow hooks.
+// Test the press fit gently before installing the board.
 snap_x0 = front_press_w/2 - 0.4;
 snap_z_root = front_th + 1.0;
 snap_z_tip = snap_z_root + snap_arm_l;
@@ -114,7 +122,7 @@ module snap_tab_right(y0) {
 }
 
 module board_post(x,y) {
-    // Post aligns with a PCB mounting hole; the insert recess is cut in rear().
+    // M2.5 nut trap and screw-tip clearance are cut from the post top in rear().
     translate([x,y,back_th]) cylinder(d=board_post_d, h=board_standoff_h);
 }
 
@@ -170,17 +178,22 @@ module rear() {
                    usb_port_center_z-usb_relief_h/2])
             cube([usb_relief_w, usb_relief_depth, usb_relief_h]);
 
-        // Blind insert pockets open from the board side; the rear exterior stays unpierced.
+        // Blind hex nut traps and screw-tip reliefs for the four board mounts.
         for (sx=[-1,1], sy=[-1,1]) {
             x = sx*board_hole_pitch_x/2;
             y = sy*board_hole_pitch_y/2;
-            translate([x,y,back_th+board_standoff_h-insert_len-0.6])
-                cylinder(d=insert_pilot_d,h=insert_len+0.7);
+            translate([x,y,back_th+board_standoff_h-board_nut_depth])
+                cylinder(d=board_nut_circum_d,h=board_nut_depth+0.1,$fn=6);
+            translate([x,y,back_th+board_standoff_h-board_nut_depth-board_screw_tip_clearance])
+                cylinder(d=board_screw_clear_d,
+                         h=board_nut_depth+board_screw_tip_clearance+0.2);
         }
 
-        // Blind M3 thread pilots: screws stay inside the shell and do not break through the sidewalls.
-        xcyl(-39.0+1.0, hinge_thread_depth, hinge_y, hinge_z, hinge_thread_pilot_d);
-        xcyl( 34.5, hinge_thread_depth, hinge_y, hinge_z, hinge_thread_pilot_d);
+        // Blind hex pockets capture the M3 hinge nuts; small tip bores stop short of the exterior.
+        xhex(-39.0+2.0, hinge_nut_depth, hinge_y, hinge_z, hinge_nut_circum_d);
+        xhex( 34.5, hinge_nut_depth, hinge_y, hinge_z, hinge_nut_circum_d);
+        xcyl(-39.0+1.0, hinge_nut_tip_len, hinge_y, hinge_z, hinge_nut_tip_d);
+        xcyl( 37.0, hinge_nut_tip_len, hinge_y, hinge_z, hinge_nut_tip_d);
     }
 }
 
